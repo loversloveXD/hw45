@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>World Weather Teller</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f0f0f0;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        input, button {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            font-size: 16px;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .weather-info {
+            margin-top: 20px;
+            padding: 20px;
+            background-color: #e3f2fd;
+            border-radius: 5px;
+            display: none;
+        }
+        .error {
+            color: red;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌍 World Weather Teller</h1>
+        <input type="text" id="cityInput" placeholder="Enter city name...">
+        <button onclick="getWeather()">Get Weather</button>
+        
+        <div class="error" id="error"></div>
+        <div class="weather-info" id="weatherInfo">
+            <h2 id="cityName"></h2>
+            <p>Temperature: <span id="temp"></span>°C</p>
+            <p>Condition: <span id="condition"></span></p>
+            <p>Humidity: <span id="humidity"></span>%</p>
+        </div>
+    </div>
+
+    <script>
+        function getWeather() {
+            const city = document.getElementById('cityInput').value;
+            if (!city) {
+                showError('Please enter a city name');
+                return;
+            }
+
+            // Using Open-Meteo API (free, no key required)
+            const url = `https://geocoding-api.open-meteo.com/v1/search?name=${city}&count=1`;
+            
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.results && data.results.length > 0) {
+                        const result = data.results[0];
+                        fetchWeatherData(result.latitude, result.longitude, result.name);
+                    } else {
+                        showError('City not found');
+                    }
+                })
+                .catch(() => showError('Error fetching weather data'));
+        }
+
+        function fetchWeatherData(lat, lon, cityName) {
+            const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,relative_humidity_2m`;
+            
+            fetch(weatherUrl)
+                .then(response => response.json())
+                .then(data => {
+                    const current = data.current;
+                    document.getElementById('cityName').textContent = cityName;
+                    document.getElementById('temp').textContent = current.temperature_2m;
+                    document.getElementById('condition').textContent = getWeatherDescription(current.weather_code);
+                    document.getElementById('humidity').textContent = current.relative_humidity_2m;
+                    
+                    document.getElementById('weatherInfo').style.display = 'block';
+                    document.getElementById('error').style.display = 'none';
+                })
+                .catch(() => showError('Error fetching weather data'));
+        }
+
+        function getWeatherDescription(code) {
+            const descriptions = {
+                0: 'Clear sky', 1: 'Mainly clear', 2: 'Partly cloudy', 3: 'Overcast',
+                45: 'Foggy', 48: 'Foggy', 51: 'Drizzle', 53: 'Drizzle',
+                61: 'Rain', 63: 'Rain', 65: 'Rain', 71: 'Snow', 80: 'Showers'
+            };
+            return descriptions[code] || 'Unknown';
+        }
+
+        function showError(message) {
+            document.getElementById('error').textContent = message;
+            document.getElementById('error').style.display = 'block';
+            document.getElementById('weatherInfo').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
